@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.vscode/
+tasks.json
+tasks.json.tmp
+*.user
+*.zip
+*.docx
+*.pdf
+*.pptx
