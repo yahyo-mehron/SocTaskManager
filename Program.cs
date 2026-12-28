@@ -2,6 +2,8 @@
 using SocTaskManager.Modules;
 
 InputModule input = new InputModule();
+DisplayModule display = new DisplayModule();
+SearchModule search = new SearchModule();
 
 StorageModule storage = new StorageModule();
 IReportModule report = new ReportModule();
@@ -20,6 +22,9 @@ while (true)
     Console.WriteLine("2. Показать все задачи");
     Console.WriteLine("3. Отчёт по задачам");
     Console.WriteLine("4. Изменить статус инцидента");
+    Console.WriteLine("5. Поиск инцидентов");
+    Console.WriteLine("6. Фильтр по критичности");
+    Console.WriteLine("7. Фильтр по статусу");
     Console.WriteLine("0. Выход");
     Console.Write("Выберите действие: ");
 
@@ -41,35 +46,7 @@ while (true)
     }
     else if (choice == "2")
     {
-        if (tasks.Count == 0)
-        {
-            Console.WriteLine("Список задач пуст.");
-        }
-
-       foreach (SocTask task in tasks)
-{
-    Console.WriteLine($"ID: {task.Id}");
-    Console.WriteLine($"Название: {task.Title}");
-    Console.WriteLine($"Описание: {task.Description}");
-    Console.WriteLine($"Приоритет: {task.Priority}");
-    Console.WriteLine($"Категория: {task.Category}");
-    Console.WriteLine($"Критичность: {task.Severity?.ToString() ?? "Не указана"}");
-
-    var status = task.Status ??
-        (task.IsCompleted ? IncidentStatus.Resolved : IncidentStatus.New);
-
-    Console.WriteLine($"Статус: {status}");
-
-    string dueDate = task.DueDate == DateTime.MinValue
-        ? "не указан"
-        : task.DueDate.ToString("dd.MM.yyyy");
-
-    Console.WriteLine($"Срок: {dueDate}");
-    Console.WriteLine($"IP источника: {task.SourceIp}");
-    Console.WriteLine($"Хост: {task.Hostname}");
-    Console.WriteLine($"Время регистрации: {task.DetectedAt?.ToString("dd.MM.yyyy HH:mm:ss zzz") ?? "Не указано"}");
-    Console.WriteLine("---------------------");
-}
+        display.ShowIncidents(tasks);
     }
     else if (choice == "3")
     {
@@ -120,6 +97,79 @@ while (true)
             Console.WriteLine("Некорректный статус.");
         }
     }
+    else if (choice == "5")
+    {
+        Console.Write("Введите IP, hostname или название: ");
+        string query = Console.ReadLine() ?? string.Empty;
+
+        var results = search.Search(tasks, query);
+
+        display.ShowIncidents(results);
+    }
+    else if (choice == "6")
+    {
+        var severities = Enum.GetValues<IncidentSeverity>();
+
+        for (int i = 0; i < severities.Length; i++)
+        {
+            Console.WriteLine($"{i + 1}. {severities[i]}");
+        }
+
+        Console.Write("Выберите критичность: ");
+
+        if (int.TryParse(Console.ReadLine(), out int number)
+            && number >= 1 && number <= severities.Length)
+        {
+            var results = search.FilterBySeverity(
+    tasks, severities[number - 1]);
+
+            display.ShowIncidents(results);
+            Console.WriteLine($"Найдено: {results.Count}");
+
+            foreach (var task in results)
+            {
+                Console.WriteLine(
+                    $"[{task.Id}] {task.Title} | {task.Severity} | {task.Status}");
+            }
+        }
+        else
+        {
+            Console.WriteLine("Некорректный выбор.");
+        }
+    }
+    else if (choice == "7")
+    {
+        var statuses = Enum.GetValues<IncidentStatus>();
+
+        for (int i = 0; i < statuses.Length; i++)
+        {
+            Console.WriteLine($"{i + 1}. {statuses[i]}");
+        }
+
+        Console.Write("Выберите статус: ");
+
+        if (int.TryParse(Console.ReadLine(), out int number)
+            && number >= 1 && number <= statuses.Length)
+        {
+            var results = search.FilterByStatus(
+    tasks, statuses[number - 1]);
+
+            display.ShowIncidents(results);
+
+            Console.WriteLine($"Найдено: {results.Count}");
+
+            foreach (var task in results)
+            {
+                Console.WriteLine(
+                    $"[{task.Id}] {task.Title} | {task.Severity} | {task.Status}");
+            }
+        }
+        else
+        {
+            Console.WriteLine("Некорректный выбор.");
+        }
+    }
+
     else
     {
         Console.WriteLine("Неизвестная команда!");

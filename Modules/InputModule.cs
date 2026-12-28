@@ -118,11 +118,11 @@ while (true)
     }
 
     Console.WriteLine("Ошибка! Некорректный IP-адрес.");
-    Console.Write("Введите имя хоста: ");
+}   Console.Write("Введите имя хоста: ");
     task.Hostname = Console.ReadLine()?.Trim() ?? string.Empty;
     task.DetectedAt = DateTimeOffset.UtcNow;
     task.Status = IncidentStatus.New;
-} 
+ 
     
         return task;
     }

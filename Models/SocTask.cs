@@ -14,4 +14,6 @@ public class SocTask
     public string Hostname {get; set;} = string.Empty; 
     public DateTimeOffset? DetectedAt {get; set;} 
     public IncidentStatus? Status {get; set;} 
+    public List<AuditEntry> History { get; set; }
+    = new List<AuditEntry>();
 }
