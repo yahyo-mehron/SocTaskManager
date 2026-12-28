@@ -4,7 +4,7 @@ using SocTaskManager.Modules;
 InputModule input = new InputModule();
 DisplayModule display = new DisplayModule();
 SearchModule search = new SearchModule();
-
+AuditModule audit = new AuditModule();
 StorageModule storage = new StorageModule();
 IReportModule report = new ReportModule();
 List<SocTask>? tasks = storage.Load();
@@ -25,6 +25,7 @@ while (true)
     Console.WriteLine("5. Поиск инцидентов");
     Console.WriteLine("6. Фильтр по критичности");
     Console.WriteLine("7. Фильтр по статусу");
+    Console.WriteLine("8. История инцидента");
     Console.WriteLine("0. Выход");
     Console.Write("Выберите действие: ");
 
@@ -39,6 +40,9 @@ while (true)
         SocTask task = input.ReadTask();
 
         task.Id = tasks.Count + 1;
+
+        audit.AddEntry(task, "Created", "Incident registered");
+
         tasks.Add(task);
         storage.Save(tasks);
 
@@ -82,7 +86,21 @@ while (true)
         if (int.TryParse(Console.ReadLine(), out int number)
             && number >= 1 && number <= statuses.Length)
         {
-            task.Status = statuses[number - 1];
+            var oldStatus = task.Status ??
+    (task.IsCompleted ? IncidentStatus.Resolved : IncidentStatus.New);
+
+            var newStatus = statuses[number - 1];
+
+            if (oldStatus == newStatus)
+            {
+                Console.WriteLine("Этот статус уже установлен.");
+                continue;
+            }
+
+            task.Status = newStatus;
+
+            audit.AddEntry(task, "StatusChanged",
+                $"{oldStatus} -> {newStatus}");
 
             task.IsCompleted =
                 task.Status == IncidentStatus.Resolved ||
@@ -169,6 +187,28 @@ while (true)
             Console.WriteLine("Некорректный выбор.");
         }
     }
+
+
+ else if (choice == "8")
+{
+    Console.Write("Введите ID инцидента: ");
+
+    if (!int.TryParse(Console.ReadLine(), out int id))
+    {
+        Console.WriteLine("Некорректный ID.");
+        continue;
+    }
+
+    var task = tasks.FirstOrDefault(t => t.Id == id);
+
+    if (task == null)
+    {
+        Console.WriteLine("Инцидент не найден.");
+        continue;
+    }
+
+    audit.ShowHistory(task);
+}
 
     else
     {

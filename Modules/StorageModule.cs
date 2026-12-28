@@ -7,8 +7,12 @@ namespace SocTaskManager.Modules;
 
 public class StorageModule
 {
-    private const string FileName = "tasks.json";
+    private readonly string FileName;
 
+    public StorageModule(string fileName = "tasks.json")
+    {
+        FileName = fileName;
+    }
     public void Save(List<SocTask> tasks)
     {
         var options = new JsonSerializerOptions
