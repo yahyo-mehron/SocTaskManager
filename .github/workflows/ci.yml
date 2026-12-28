@@ -1,0 +1,31 @@
+name: SOC Task Manager CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore SocTaskManager.Tests/SocTaskManager.Tests.csproj
+
+      - name: Build project
+        run: dotnet build SocTaskManager.Tests/SocTaskManager.Tests.csproj --configuration Release --no-restore
+
+      - name: Run tests
+        run: dotnet test SocTaskManager.Tests/SocTaskManager.Tests.csproj --configuration Release --no-build --verbosity normal
