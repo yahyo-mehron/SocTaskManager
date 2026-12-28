@@ -1,5 +1,11 @@
 # SOC Task Manager
 
+[![CI](https://github.com/yahyo-mehron/SocTaskManager/actions/workflows/ci.yml/badge.svg)](https://github.com/yahyo-mehron/SocTaskManager/actions/workflows/ci.yml)
+![.NET](https://img.shields.io/badge/.NET-10.0-purple)
+![Language](https://img.shields.io/badge/Language-C%23-blue)
+![Tests](https://img.shields.io/badge/Tests-17%20passed-brightgreen)
+
+
 A C# console application for practicing incident triage in a security operations center (SOC) lab. Record an alert manually, classify it, update its status by ID and review the open workload after a restart.
 
 The app runs locally with .NET 10. The console prompts are in Russian. It uses a single JSON file and requires no database server or SIEM connection.
