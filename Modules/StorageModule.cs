@@ -28,18 +28,51 @@ public class StorageModule
         File.Move(FileName + ".tmp", FileName, overwrite: true);
     }
 
+    public bool TrySave(List<SocTask> tasks)
+    {
+        try
+        {
+            Save(tasks);
+            return true;
+        }
+        catch (Exception ex) when
+            (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
     public List<SocTask>? Load()
     {
-        if (!File.Exists(FileName))
-            return new List<SocTask>();
-
         try
         {
             string json = File.ReadAllText(FileName);
 
-            return JsonSerializer.Deserialize<List<SocTask>>(json);
+            var tasks = JsonSerializer.Deserialize<List<SocTask>>(json);
+
+            if (tasks == null)
+                return null;
+
+            var ids = new HashSet<int>();
+
+            foreach (var task in tasks)
+            {
+                if (task == null || task.Id <= 0 || !ids.Add(task.Id))
+                    return null;
+
+                task.History ??= new();
+
+                if (task.History.Any(entry => entry == null))
+                    return null;
+            }
+
+            return tasks;
         }
-        catch (JsonException)
+        catch (FileNotFoundException)
+        {
+            return new List<SocTask>();
+        }
+        catch (Exception ex) when
+            (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             return null;
         }

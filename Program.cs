@@ -37,14 +37,33 @@ while (true)
     }
     else if (choice == "1")
     {
-        SocTask task = input.ReadTask();
+        SocTask? task = input.ReadTask();
 
-        task.Id = tasks.Count + 1;
+        if (task == null)
+        {
+            Console.WriteLine("Ввод завершён. Инцидент не создан.");
+            break;
+        }
+
+        int maxId = tasks.Count == 0 ? 0 : tasks.Max(t => t.Id);
+
+        if (maxId == int.MaxValue)
+        {
+            Console.WriteLine("Нет свободного следующего ID.");
+            continue;
+        }
+
+        task.Id = maxId + 1;
 
         audit.AddEntry(task, "Created", "Incident registered");
 
         tasks.Add(task);
-        storage.Save(tasks);
+        if (!storage.TrySave(tasks))
+        {
+            Console.Error.WriteLine("Не удалось сохранить tasks.json.");
+            Environment.ExitCode = 1;
+            return;
+        }
 
         Console.WriteLine("Задача добавлена!");
     }
@@ -86,8 +105,7 @@ while (true)
         if (int.TryParse(Console.ReadLine(), out int number)
             && number >= 1 && number <= statuses.Length)
         {
-            var oldStatus = task.Status ??
-    (task.IsCompleted ? IncidentStatus.Resolved : IncidentStatus.New);
+            var oldStatus = task.EffectiveStatus;
 
             var newStatus = statuses[number - 1];
 
@@ -102,11 +120,12 @@ while (true)
             audit.AddEntry(task, "StatusChanged",
                 $"{oldStatus} -> {newStatus}");
 
-            task.IsCompleted =
-                task.Status == IncidentStatus.Resolved ||
-                task.Status == IncidentStatus.FalsePositive;
-
-            storage.Save(tasks);
+            if (!storage.TrySave(tasks))
+            {
+                Console.Error.WriteLine("Не удалось сохранить tasks.json.");
+                Environment.ExitCode = 1;
+                return;
+            }
 
             Console.WriteLine($"Статус изменён на {task.Status}");
         }
@@ -174,7 +193,7 @@ while (true)
 
             display.ShowIncidents(results);
 
-            Console.WriteLine($"Найдено: {results.Count}");
+            
 
             foreach (var task in results)
             {

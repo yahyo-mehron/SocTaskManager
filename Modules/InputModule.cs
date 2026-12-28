@@ -5,125 +5,146 @@ namespace SocTaskManager.Modules;
 
 public class InputModule
 {
-    public SocTask ReadTask()
+    
+    
+       public SocTask? ReadTask() => ReadTask(Console.In, Console.Out);
+
+    public SocTask? ReadTask(TextReader input, TextWriter output)
     {
-        SocTask task = new SocTask();
+        var task = new SocTask();
 
-        Console.Write("Название задачи: ");
-        task.Title = Console.ReadLine() ?? string.Empty;
+        string? Read(string prompt)
+        {
+            output.Write(prompt);
+            return input.ReadLine()?.Trim();
+        }
 
-        Console.Write("Описание задачи: ");
-        task.Description = Console.ReadLine() ?? string.Empty;
-        
         while (true)
         {
-            Console.Write("Приоритет задачи (низкий, средний, высокий): ");
+            var title = Read("Введите название: ");
 
-            string priority = (Console.ReadLine() ?? string.Empty)
-                .Trim().ToLowerInvariant();
+            if (title == null)
+                return null;
 
-            if (priority == "низкий" || priority == "средний" || priority == "высокий")
+            if (title.Length > 0)
+            {
+                task.Title = title;
+                break;
+            }
+
+            output.WriteLine("Название не может быть пустым!");
+        }
+
+        var description = Read("Описание задачи: ");
+
+        if (description == null)
+            return null;
+
+        task.Description = description;
+
+        while (true)
+        {
+            var priority = Read("Приоритет задачи (низкий, средний, высокий): ")
+                ?.ToLowerInvariant();
+
+            if (priority == null)
+                return null;
+
+            if (priority is "низкий" or "средний" or "высокий")
             {
                 task.Priority = priority;
                 break;
             }
 
-            Console.WriteLine("Ошибка! Введите правильный приоритет.");
+            output.WriteLine("Ошибка! Введите правильный приоритет.");
         }
         while (true)
-{
-    Console.Write("Срок (дд.мм.гггг, Enter — без срока): ");
-    string? dateInput = Console.ReadLine();
+        {
+            var value = Read("Срок (дд.мм.гггг, Enter — без срока): ");
 
-    if (string.IsNullOrWhiteSpace(dateInput))
-        break;
+            if (value == null)
+                return null;
 
-    if (DateTime.TryParseExact(dateInput.Trim(), "dd.MM.yyyy",
-        CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date)
-        && date != DateTime.MinValue)
-    {
-        task.DueDate = date;
-        break;
-    }
+            if (value.Length == 0)
+                break;
 
-    Console.WriteLine("Проверь дату. Пример: 25.12.2026");
-}
-    Console.WriteLine("\nКатегория инцидента:");
-
-    var categories = Enum.GetValues<IncidentCategory>();
-
-    for (int i = 0; i < categories.Length; i++)
-    {
-        Console.WriteLine($"{i+1}. {categories[i]}");
-    }
-    
-    while (true)
-    {
-     Console.Write("Выберите категорию : ");
-     string? categoryInput = Console.ReadLine();
-
-     if (categoryInput == null)
-       break;
-
-        if (int.TryParse(categoryInput, out int categoryIndex) &&
-            categoryIndex >= 1 && categoryIndex <= categories.Length)
+            if (DateTime.TryParseExact(value, "dd.MM.yyyy",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime date)
+                && date != DateTime.MinValue)
             {
-                task.Category = categories[categoryIndex - 1];
+                task.DueDate = date;
                 break;
             }
 
-        Console.WriteLine("Ошибка! Введите правильный номер категории.");
+            output.WriteLine("Проверь дату. Пример: 25.12.2026");
+        }
+        T? Choose<T>(string heading) where T : struct, Enum
+        {
+            output.WriteLine(heading);
 
-    }
+            var options = Enum.GetValues<T>();
 
-    Console.WriteLine("\nУровень критичности:");
+            for (int i = 0; i < options.Length; i++)
+                output.WriteLine($"{i + 1}. {options[i]}");
 
-var severities = Enum.GetValues<IncidentSeverity>();
+            while (true)
+            {
+                var value = Read("Введите номер: ");
 
-for (int i = 0; i < severities.Length; i++)
-{
-    Console.WriteLine($"{i + 1}. {severities[i]}");
-}
+                if (value == null)
+                    return null;
 
-while (true)
-{
-    Console.Write("Выберите уровень критичности: ");
-    string? severityInput = Console.ReadLine();
+                if (int.TryParse(value, out int index)
+                    && index >= 1 && index <= options.Length)
+                    return options[index - 1];
 
-    if (severityInput == null)
-        break;
+                output.WriteLine("Некорректный номер.");
+            }
+        }
 
-    if (int.TryParse(severityInput, out int index) &&
-        index >= 1 && index <= severities.Length)
-    {
-        task.Severity = severities[index - 1];
-        break;
-    }
+        var category = Choose<IncidentCategory>("Категория инцидента:");
 
-    Console.WriteLine("Некорректный уровень критичности.");
-} 
+        if (category == null)
+            return null;
+
+        task.Category = category.Value;
+
+        task.Severity = Choose<IncidentSeverity>("Уровень критичности:");
+
+        if (task.Severity == null)
+            return null;
+    
     while (true)
 {
-    Console.Write("IP-адрес источника: ");
-    string? ipInput = Console.ReadLine()?.Trim();
+    var ip = Read("IP-адрес источника: ");
 
-    if (string.IsNullOrWhiteSpace(ipInput))
+    if (ip == null)
+        return null;
+
+    if (ip.Length == 0)
         break;
 
-    if (IPAddress.TryParse(ipInput, out IPAddress? address)
-        && (ipInput.Contains(':') || address.ToString() == ipInput))
+    if (IPAddress.TryParse(ip, out var address)
+        && (ip.Contains(':') || address.ToString() == ip))
     {
         task.SourceIp = address.ToString();
         break;
     }
 
-    Console.WriteLine("Ошибка! Некорректный IP-адрес.");
-}   Console.Write("Введите имя хоста: ");
-    task.Hostname = Console.ReadLine()?.Trim() ?? string.Empty;
-    task.DetectedAt = DateTimeOffset.UtcNow;
-    task.Status = IncidentStatus.New;
- 
-    
-        return task;
+output.WriteLine("Ошибка! Некорректный IP-адрес.");
+}
+
+var hostname = Read("Введите имя хоста: ");
+
+if (hostname == null)
+    return null;
+
+task.Hostname = hostname;
+task.DetectedAt = DateTimeOffset.UtcNow;
+task.Status = IncidentStatus.New;
+
+return task;
     }
-} 
+}
+       

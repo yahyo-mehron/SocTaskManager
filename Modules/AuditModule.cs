@@ -27,7 +27,7 @@ public class AuditModule
         foreach (var entry in task.History)
         {
             Console.WriteLine(
-                $"[{entry.Timestamp:dd.MM.yyyy HH:mm:ss} UTC] " +
+                $"[{entry.Timestamp.UtcDateTime:dd.MM.yyyy HH:mm:ss} UTC] " +
                 $"{entry.Action} | {entry.Details}");
         }
     }

@@ -26,6 +26,6 @@ public class SearchModule
     public List<SocTask> FilterByStatus(
         List<SocTask> tasks, IncidentStatus status)
     {
-        return tasks.Where(t => t.Status == status).ToList();
+        return tasks.Where(t => t.EffectiveStatus == status).ToList();
     }
 }

@@ -16,10 +16,7 @@ public class DisplayModule
 
         foreach (var task in tasks)
         {
-            var status = task.Status ??
-                (task.IsCompleted
-                    ? IncidentStatus.Resolved
-                    : IncidentStatus.New);
+            var status = task.EffectiveStatus;
 
             string dueDate = task.DueDate == DateTime.MinValue
                 ? "Не указан"

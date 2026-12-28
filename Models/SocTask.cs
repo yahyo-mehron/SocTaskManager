@@ -5,7 +5,21 @@ public class SocTask
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
-    public bool IsCompleted { get; set; } 
+    private bool legacyCompleted;
+
+    public bool IsCompleted
+    {
+        get => EffectiveStatus is IncidentStatus.Resolved
+            or IncidentStatus.FalsePositive;
+
+        set => legacyCompleted = value;
+    }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IncidentStatus EffectiveStatus =>
+        Status ?? (legacyCompleted
+            ? IncidentStatus.Resolved
+            : IncidentStatus.New);
     public string Priority { get; set; } = string.Empty; 
     public DateTime DueDate { get; set; }
     public IncidentCategory Category { get; set; } = IncidentCategory.Other;
